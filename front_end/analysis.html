@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analysis - Chess Trainer</title>
+  <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0f0f1a; color: #eee; font-family: 'Segoe UI', Arial, sans-serif; min-height: 100vh; }
+
+    nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 40px; border-bottom: 1px solid #1e1e3a; }
+    .logo { color: #4ecca3; font-size: 22px; font-weight: bold; }
+    .back-btn { padding: 8px 16px; background: transparent; color: #4ecca3; border: 1px solid #4ecca3; border-radius: 6px; cursor: pointer; font-size: 14px; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 30px 20px; }
+
+    .accuracy-row { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+    .accuracy-card { background: #16213e; border-radius: 10px; padding: 16px 24px; flex: 1; min-width: 140px; border: 1px solid #1e1e3a; text-align: center; }
+    .accuracy-card .val { font-size: 28px; font-weight: 800; }
+    .accuracy-card .lbl { color: #888; font-size: 12px; margin-top: 4px; }
+    .white-acc { color: #f0f0f0; }
+    .black-acc { color: #aaa; }
+
+    .main-layout { display: flex; gap: 24px; flex-wrap: wrap; }
+    .board-side { display: flex; gap: 12px; align-items: flex-start; }
+
+    .eval-bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .eval-bar-container { width: 28px; height: 560px; background: #1a1a1a; border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; }
+    .eval-bar-black { background: #1a1a1a; transition: height 0.5s; }
+    .eval-bar-white { background: #f0f0f0; transition: height 0.5s; }
+    .eval-score { font-size: 11px; color: #888; text-align: center; }
+
+    .board-wrapper { position: relative; width: 560px; height: 560px; }
+    #board { width: 560px; }
+    #arrow-canvas { position: absolute; top: 0; left: 0; width: 560px; height: 560px; pointer-events: none; z-index: 100; }
+    .square-55d63 { position: relative; }
+
+    .controls { display: flex; gap: 8px; margin-top: 12px; justify-content: center; }
+    .ctrl-btn { padding: 8px 18px; background: #16213e; color: #eee; border: 1px solid #2a2a4a; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    .ctrl-btn:hover { background: #4ecca3; color: #0f0f1a; border-color: #4ecca3; }
+
+    .move-info-box { background: #16213e; border-radius: 10px; padding: 16px; margin-top: 12px; width: 588px; min-height: 70px; border: 1px solid #1e1e3a; }
+    .move-info-box h4 { color: #4ecca3; margin-bottom: 6px; font-size: 13px; }
+    #move-detail { font-size: 13px; color: #ccc; line-height: 1.6; }
+
+    .moves-side { flex: 1; min-width: 280px; }
+    .moves-side h3 { color: #4ecca3; margin-bottom: 12px; font-size: 16px; }
+    .moves-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 560px; overflow-y: auto; padding-right: 4px; }
+    .move-pill { padding: 5px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; border: 1px solid transparent; transition: opacity 0.2s; }
+    .move-pill:hover { opacity: 0.8; }
+    .move-pill.active { border-color: #fff; }
+
+    .move-pill.Brilliant  { background: #122c2c; color: #1baca7; }
+    .move-pill.Great      { background: #172b3d; color: #2980b9; }
+    .move-pill.Best       { background: #15321e; color: #4b9b5f; }
+    .move-pill.Excellent  { background: #223c19; color: #7cb342; }
+    .move-pill.Good       { background: #1c2d1b; color: #81b64c; }
+    .move-pill.Book       { background: #2d2417; color: #e59866; }
+    .move-pill.Inaccuracy { background: #352e16; color: #f3c144; }
+    .move-pill.Mistake    { background: #352311; color: #e67e22; }
+    .move-pill.Blunder    { background: #301414; color: #df4747; }
+
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #aaa; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    .loading-state { text-align: center; padding: 60px; color: #888; font-size: 16px; }
+
+    .highlight-brilliant  { background-color: rgba(27, 172, 167, 0.5) !important; }
+    .highlight-great      { background-color: rgba(41, 128, 185, 0.5) !important; }
+    .highlight-best       { background-color: rgba(75, 155, 95, 0.5) !important; }
+    .highlight-excellent  { background-color: rgba(124, 179, 66, 0.45) !important; }
+    .highlight-good       { background-color: rgba(129, 182, 76, 0.4) !important; }
+    .highlight-book       { background-color: rgba(229, 152, 102, 0.45) !important; }
+    .highlight-inaccuracy { background-color: rgba(243, 193, 68, 0.45) !important; }
+    .highlight-mistake    { background-color: rgba(230, 126, 34, 0.5) !important; }
+    .highlight-blunder    { background-color: rgba(223, 71, 71, 0.55) !important; }
+
+    .chess-badge {
+      position: absolute; top: -4px; right: -4px;
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 900; color: #fff;
+      z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+      border: 1.5px solid #fff; user-select: none; pointer-events: none;
+    }
+    .badge-brilliant  { background: #1baca7; }
+    .badge-great      { background: #2980b9; }
+    .badge-best       { background: #4b9b5f; font-size: 10px; }
+    .badge-excellent  { background: #7cb342; }
+    .badge-good       { background: #81b64c; }
+    .badge-book       { background: #e59866; }
+    .badge-inaccuracy { background: #f3c144; color: #333; border-color: #333; }
+    .badge-mistake    { background: #e67e22; }
+    .badge-blunder    { background: #df4747; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">♟ Chess Trainer</div>
+  <button class="back-btn" onclick="window.location.href='/frontend/dashboard.html'">← Dashboard</button>
+</nav>
+
+<div class="container">
+  <div class="accuracy-row">
+    <div class="accuracy-card">
+      <div class="val white-acc" id="white-acc">—</div>
+      <div class="lbl">⬜ White Accuracy</div>
+    </div>
+    <div class="accuracy-card">
+      <div class="val black-acc" id="black-acc">—</div>
+      <div class="lbl">⬛ Black Accuracy</div>
+    </div>
+    <div class="accuracy-card">
+      <div class="val" id="total-moves" style="color:#4ecca3">—</div>
+      <div class="lbl">Total Moves</div>
+    </div>
+    <div class="accuracy-card">
+      <div class="val" id="blunder-count" style="color:#ff6b6b">—</div>
+      <div class="lbl">Blunders</div>
+    </div>
+  </div>
+
+  <div id="loading-state" class="loading-state">⏳ Loading analysis...</div>
+
+  <div id="main-content" style="display:none">
+    <div class="main-layout">
+
+      <div>
+        <div class="board-side">
+          <div class="eval-bar-wrap">
+            <div class="eval-bar-container">
+              <div class="eval-bar-black" id="eval-bar-black" style="height:50%"></div>
+              <div class="eval-bar-white" id="eval-bar-white" style="height:50%"></div>
+            </div>
+            <div class="eval-score" id="eval-score">0.0</div>
+          </div>
+          <div class="board-wrapper">
+            <div id="board"></div>
+            <canvas id="arrow-canvas" width="560" height="560"></canvas>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="ctrl-btn" onclick="goFirst()">⏮</button>
+          <button class="ctrl-btn" onclick="goPrev()">◀</button>
+          <button class="ctrl-btn" onclick="goNext()">▶</button>
+          <button class="ctrl-btn" onclick="goLast()">⏭</button>
+        </div>
+
+        <div class="move-info-box">
+          <h4>Move Details</h4>
+          <div id="move-detail">Click a move or use the buttons to replay.</div>
+        </div>
+      </div>
+
+      <div class="moves-side">
+        <h3>Move List</h3>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#1baca7"></div>Brilliant</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#2980b9"></div>Great</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#4b9b5f"></div>Best</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#7cb342"></div>Excellent</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#81b64c"></div>Good</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#e59866"></div>Book</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f3c144"></div>Inaccuracy</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#e67e22"></div>Mistake</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#df4747"></div>Blunder</div>
+        </div>
+        <div class="moves-grid" id="moves-grid"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+  const API = "http://127.0.0.1:8000"
+  const token = localStorage.getItem('token')
+  if (!token) window.location.href = '/frontend/index.html'
+
+  const params = new URLSearchParams(window.location.search)
+  const gameId = params.get('game_id')
+  if (!gameId) window.location.href = '/frontend/dashboard.html'
+
+  let board, game, analysisData, currentMove = -1
+
+  // --- Sounds ---
+  const moveSound = new Audio('/sounds/move-self.mp3')
+  const captureSound = new Audio('/sounds/capture.mp3')
+
+  function playMoveSound(moveObj) {
+    try {
+      if (moveObj && moveObj.captured) {
+        captureSound.currentTime = 0
+        captureSound.play()
+      } else {
+        moveSound.currentTime = 0
+        moveSound.play()
+      }
+    } catch(e) {}
+  }
+
+  // --- Arrow Drawing ---
+  const canvas = document.getElementById('arrow-canvas')
+  const ctx = canvas.getContext('2d')
+  let arrows = []
+  let arrowStart = null
+  let isRightDragging = false
+
+  function getSquareFromPoint(x, y) {
+    const squareSize = 560 / 8
+    const col = Math.floor(x / squareSize)
+    const row = Math.floor(y / squareSize)
+    if (col < 0 || col > 7 || row < 0 || row > 7) return null
+    const files = ['a','b','c','d','e','f','g','h']
+    return files[col] + (8 - row)
+  }
+
+  function getSquareCenter(square) {
+    const files = ['a','b','c','d','e','f','g','h']
+    const squareSize = 560 / 8
+    const col = files.indexOf(square[0])
+    const row = 8 - parseInt(square[1])
+    return { x: col * squareSize + squareSize / 2, y: row * squareSize + squareSize / 2 }
+  }
+
+  function drawArrow(from, to, color = 'rgba(255, 170, 0, 0.85)') {
+    const start = getSquareCenter(from)
+    const end = getSquareCenter(to)
+    const squareSize = 560 / 8
+    const headSize = squareSize * 0.35
+    const lineWidth = squareSize * 0.15
+    const dx = end.x - start.x
+    const dy = end.y - start.y
+    const angle = Math.atan2(dy, dx)
+    const shortenBy = headSize * 0.6
+
+    ctx.save()
+    ctx.strokeStyle = color
+    ctx.fillStyle = color
+    ctx.lineWidth = lineWidth
+    ctx.lineCap = 'round'
+
+    ctx.beginPath()
+    ctx.moveTo(start.x, start.y)
+    ctx.lineTo(end.x - Math.cos(angle) * shortenBy, end.y - Math.sin(angle) * shortenBy)
+    ctx.stroke()
+
+    ctx.beginPath()
+    ctx.translate(end.x, end.y)
+    ctx.rotate(angle)
+    ctx.moveTo(-headSize, -headSize * 0.5)
+    ctx.lineTo(0, 0)
+    ctx.lineTo(-headSize, headSize * 0.5)
+    ctx.closePath()
+    ctx.fill()
+    ctx.restore()
+  }
+
+  function redrawArrows() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    arrows.forEach(a => drawArrow(a.from, a.to, a.color))
+  }
+
+  function clearArrows() {
+    arrows = []
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+  }
+
+  // Right click arrow events
+  const boardWrapper = document.querySelector('.board-wrapper')
+
+  boardWrapper.addEventListener('mousedown', (e) => {
+    if (e.button === 2) {
+      e.preventDefault()
+      const rect = boardWrapper.getBoundingClientRect()
+      arrowStart = getSquareFromPoint(e.clientX - rect.left, e.clientY - rect.top)
+      isRightDragging = true
+    }
+  })
+
+  boardWrapper.addEventListener('mouseup', (e) => {
+    if (e.button === 2 && isRightDragging && arrowStart) {
+      e.preventDefault()
+      const rect = boardWrapper.getBoundingClientRect()
+      const arrowEnd = getSquareFromPoint(e.clientX - rect.left, e.clientY - rect.top)
+
+      if (arrowEnd && arrowEnd !== arrowStart) {
+        const existing = arrows.findIndex(a => a.from === arrowStart && a.to === arrowEnd)
+        if (existing >= 0) {
+          arrows.splice(existing, 1)
+        } else {
+          arrows.push({ from: arrowStart, to: arrowEnd, color: 'rgba(255, 170, 0, 0.85)' })
+        }
+        redrawArrows()
+      } else if (arrowEnd === arrowStart) {
+        arrows = []
+        redrawArrows()
+      }
+
+      arrowStart = null
+      isRightDragging = false
+    }
+  })
+
+  boardWrapper.addEventListener('contextmenu', (e) => e.preventDefault())
+
+  // --- Highlights and Badges ---
+  function clearHighlights() {
+    document.querySelectorAll('.square-55d63').forEach(sq => {
+      sq.classList.remove(
+        'highlight-brilliant', 'highlight-great', 'highlight-best',
+        'highlight-excellent', 'highlight-good', 'highlight-book',
+        'highlight-inaccuracy', 'highlight-mistake', 'highlight-blunder'
+      )
+    })
+    document.querySelectorAll('.chess-badge').forEach(b => b.remove())
+  }
+
+  function highlightMove(moveObj, moveType) {
+    clearHighlights()
+    if (!moveObj) return
+
+    const colorMap = {
+      'Brilliant': 'highlight-brilliant', 'Great': 'highlight-great',
+      'Best': 'highlight-best', 'Excellent': 'highlight-excellent',
+      'Good': 'highlight-good', 'Book': 'highlight-book',
+      'Inaccuracy': 'highlight-inaccuracy', 'Mistake': 'highlight-mistake',
+      'Blunder': 'highlight-blunder'
+    }
+    const symbolMap = {
+      'Brilliant': '‼', 'Great': '!', 'Best': '★', 'Excellent': '✓',
+      'Good': '✓', 'Book': '📖', 'Inaccuracy': '?!', 'Mistake': '?', 'Blunder': 'X'
+    }
+    const badgeClassMap = {
+      'Brilliant': 'badge-brilliant', 'Great': 'badge-great', 'Best': 'badge-best',
+      'Excellent': 'badge-excellent', 'Good': 'badge-good', 'Book': 'badge-book',
+      'Inaccuracy': 'badge-inaccuracy', 'Mistake': 'badge-mistake', 'Blunder': 'badge-blunder'
+    }
+
+    const cls = colorMap[moveType] || 'highlight-good'
+    const fromSq = document.querySelector(`.square-${moveObj.from}`)
+    const toSq = document.querySelector(`.square-${moveObj.to}`)
+
+    if (fromSq) fromSq.classList.add(cls)
+    if (toSq) {
+      toSq.classList.add(cls)
+      const badge = document.createElement('div')
+      badge.className = `chess-badge ${badgeClassMap[moveType] || 'badge-good'}`
+      badge.textContent = symbolMap[moveType] || '✓'
+      toSq.appendChild(badge)
+    }
+  }
+
+  // --- Drag ---
+  function onDragStart(source, piece) {
+    if (game.game_over()) return false
+    if (game.turn() === 'w' && piece.search(/^b/) !== -1) return false
+    if (game.turn() === 'b' && piece.search(/^w/) !== -1) return false
+    return true
+  }
+
+  function onDrop(source, target) {
+    const move = game.move({ from: source, to: target, promotion: 'q' })
+    if (move === null) return 'snapback'
+    clearArrows()
+    playMoveSound(move)
+    evalPosition()
+  }
+
+  function onSnapEnd() {
+    board.position(game.fen())
+  }
+
+  // --- Eval position ---
+  async function evalPosition() {
+    const fen = game.fen()
+    try {
+      const res = await fetch(`${API}/eval`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ fen: fen })
+      })
+      const data = await res.json()
+      if (data.evaluation !== undefined) {
+        updateEvalBar(data.evaluation)
+        document.getElementById('move-detail').innerHTML = `
+          <strong>Custom position</strong><br>
+          Eval: <strong>${data.evaluation > 0 ? '+' : ''}${data.evaluation}</strong> &nbsp;|&nbsp;
+          Best move: <strong>${data.best_move || '?'}</strong>
+        `
+      }
+    } catch(e) { console.log('Eval error:', e) }
+  }
+
+  // --- Board Init ---
+  board = Chessboard('board', {
+    position: 'start',
+    pieceTheme: 'https://lichess1.org/assets/piece/cburnett/{piece}.svg',
+    width: 560,
+    draggable: true,
+    onDragStart: onDragStart,
+    onDrop: onDrop,
+    onSnapEnd: onSnapEnd
+  })
+
+  game = new Chess()
+
+  function authHeaders() {
+    return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+  }
+
+  // --- Load Analysis ---
+  async function loadAnalysis() {
+    try {
+      const gRes = await fetch(`${API}/games`, { headers: authHeaders() })
+      const games = await gRes.json()
+      const g = games.find(x => x.id == gameId)
+      if (!g) { alert('Game not found'); return }
+
+      let analysis
+      if (g.white_accuracy) {
+        const aRes = await fetch(`${API}/analysis/${gameId}`, { headers: authHeaders() })
+        if (aRes.ok) analysis = await aRes.json()
+      }
+
+      if (!analysis) {
+        const aRes = await fetch(`${API}/analyze`, {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ game_id: parseInt(gameId) })
+        })
+        analysis = await aRes.json()
+      }
+
+      analysisData = analysis
+
+      game = new Chess()
+      game.load_pgn(g.pgn)
+      const allMoves = game.history({ verbose: true })
+      game = new Chess()
+
+      document.getElementById('white-acc').textContent = analysis.white_accuracy + '%'
+      document.getElementById('black-acc').textContent = analysis.black_accuracy + '%'
+      document.getElementById('total-moves').textContent = analysis.moves.length
+      document.getElementById('blunder-count').textContent =
+        analysis.moves.filter(m => m.move_type === 'Blunder').length
+
+      const grid = document.getElementById('moves-grid')
+      analysis.moves.forEach((m, i) => {
+        const moveNum = Math.floor(i / 2) + 1
+        const label = i % 2 === 0
+          ? `${moveNum}. ${allMoves[i]?.san || m.played_move}`
+          : allMoves[i]?.san || m.played_move
+        const pill = document.createElement('div')
+        pill.className = `move-pill ${m.move_type}`
+        pill.id = `pill-${i}`
+        pill.textContent = label
+        pill.onclick = () => jumpTo(i, allMoves)
+        grid.appendChild(pill)
+      })
+
+      document.getElementById('loading-state').style.display = 'none'
+      document.getElementById('main-content').style.display = 'block'
+      window._allMoves = allMoves
+
+    } catch (e) {
+      document.getElementById('loading-state').textContent = '❌ Failed to load analysis.'
+      console.error(e)
+    }
+  }
+
+  // --- Eval bar ---
+  function updateEvalBar(evaluation) {
+    const clamped = Math.max(-10, Math.min(10, evaluation))
+    const whitePct = ((clamped + 10) / 20) * 100
+    const blackPct = 100 - whitePct
+    document.getElementById('eval-bar-white').style.height = whitePct + '%'
+    document.getElementById('eval-bar-black').style.height = blackPct + '%'
+    document.getElementById('eval-score').textContent =
+      evaluation > 0 ? '+' + evaluation.toFixed(1) : evaluation.toFixed(1)
+  }
+
+  // --- Move detail ---
+  function updateMoveDetail(index) {
+    if (index < 0 || !analysisData) return
+    const m = analysisData.moves[index]
+    const color = index % 2 === 0 ? '⬜ White' : '⬛ Black'
+    const typeColors = {
+      Brilliant: '#1baca7', Great: '#2980b9', Best: '#4b9b5f', Excellent: '#7cb342',
+      Good: '#81b64c', Book: '#e59866', Inaccuracy: '#f3c144', Mistake: '#e67e22', Blunder: '#df4747'
+    }
+    const col = typeColors[m.move_type] || '#eee'
+    document.getElementById('move-detail').innerHTML = `
+      ${color} · Move ${m.move_number}<br>
+      Played: <strong>${m.played_move}</strong> &nbsp;|&nbsp;
+      Best: <strong>${m.best_move}</strong><br>
+      Classification: <strong style="color:${col}">${m.move_type}</strong> &nbsp;|&nbsp;
+      Eval: <strong>${m.evaluation > 0 ? '+' : ''}${m.evaluation}</strong>
+    `
+    updateEvalBar(m.evaluation)
+  }
+
+  // --- Pill highlight ---
+  function highlightPill(index) {
+    document.querySelectorAll('.move-pill').forEach(p => p.classList.remove('active'))
+    if (index >= 0) {
+      const pill = document.getElementById(`pill-${index}`)
+      if (pill) { pill.classList.add('active'); pill.scrollIntoView({ block: 'nearest' }) }
+    }
+  }
+
+  // --- Navigation ---
+  function jumpTo(index, moves) {
+    moves = moves || window._allMoves
+    game = new Chess()
+    for (let i = 0; i <= index; i++) game.move(moves[i])
+    board.position(game.fen())
+    currentMove = index
+    updateMoveDetail(index)
+    highlightPill(index)
+    highlightMove(moves[index], analysisData.moves[index].move_type)
+    playMoveSound(moves[index])
+    clearArrows()
+  }
+
+  function goNext() {
+    const moves = window._allMoves
+    if (!moves || currentMove >= moves.length - 1) return
+    jumpTo(currentMove + 1, moves)
+  }
+
+  function goPrev() {
+    if (currentMove <= 0) {
+      game = new Chess()
+      board.position('start')
+      currentMove = -1
+      document.getElementById('move-detail').textContent = 'Start position.'
+      highlightPill(-1)
+      updateEvalBar(0)
+      clearHighlights()
+      clearArrows()
+      return
+    }
+    jumpTo(currentMove - 1, window._allMoves)
+  }
+
+  function goFirst() {
+    game = new Chess()
+    board.position('start')
+    currentMove = -1
+    document.getElementById('move-detail').textContent = 'Start position.'
+    highlightPill(-1)
+    updateEvalBar(0)
+    clearHighlights()
+    clearArrows()
+  }
+
+  function goLast() {
+    const moves = window._allMoves
+    if (!moves) return
+    jumpTo(moves.length - 1, moves)
+  }
+
+  loadAnalysis()
+</script>
+</body>
+</html>

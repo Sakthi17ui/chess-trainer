@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Trainer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0f0f1a; color: #eee; font-family: 'Segoe UI', Arial, sans-serif; min-height: 100vh; }
+
+    /* NAV */
+    nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 40px; border-bottom: 1px solid #1e1e3a; }
+    .logo { color: #4ecca3; font-size: 22px; font-weight: bold; }
+    .nav-tabs { display: flex; gap: 8px; }
+    .nav-tab { padding: 8px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; border: none; background: transparent; color: #aaa; }
+    .nav-tab.active { background: #4ecca3; color: #0f0f1a; font-weight: bold; }
+
+    /* HERO */
+    .hero { text-align: center; padding: 80px 20px 40px; }
+    .hero h1 { font-size: 48px; font-weight: 800; margin-bottom: 16px; }
+    .hero h1 span { color: #4ecca3; }
+    .hero p { color: #aaa; font-size: 18px; max-width: 500px; margin: 0 auto 40px; }
+    .hero-btns { display: flex; gap: 12px; justify-content: center; }
+    .btn-primary { padding: 14px 32px; background: #4ecca3; color: #0f0f1a; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .btn-outline { padding: 14px 32px; background: transparent; color: #4ecca3; border: 2px solid #4ecca3; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+    /* FEATURES */
+    .features { display: flex; gap: 24px; justify-content: center; padding: 60px 40px; flex-wrap: wrap; }
+    .feature-card { background: #16213e; border-radius: 12px; padding: 28px; width: 220px; text-align: center; border: 1px solid #1e1e3a; }
+    .feature-icon { font-size: 36px; margin-bottom: 12px; }
+    .feature-card h3 { color: #4ecca3; margin-bottom: 8px; font-size: 16px; }
+    .feature-card p { color: #888; font-size: 13px; line-height: 1.5; }
+
+    /* AUTH FORMS */
+    .auth-section { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+    .auth-section.show { display: flex; }
+    .auth-box { background: #16213e; border-radius: 16px; padding: 40px; width: 380px; border: 1px solid #1e1e3a; }
+    .auth-box h2 { color: #4ecca3; margin-bottom: 24px; font-size: 24px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; color: #aaa; font-size: 13px; margin-bottom: 6px; }
+    .form-group input { width: 100%; padding: 12px; background: #0f0f1a; border: 1px solid #2a2a4a; border-radius: 8px; color: #eee; font-size: 14px; outline: none; }
+    .form-group input:focus { border-color: #4ecca3; }
+    .auth-btn { width: 100%; padding: 14px; background: #4ecca3; color: #0f0f1a; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 8px; }
+    .auth-switch { text-align: center; margin-top: 16px; color: #888; font-size: 13px; }
+    .auth-switch span { color: #4ecca3; cursor: pointer; }
+    .close-btn { float: right; background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer; margin-top: -10px; }
+    .error-msg { color: #ff6b6b; font-size: 13px; margin-top: 8px; display: none; }
+    .success-msg { color: #4ecca3; font-size: 13px; margin-top: 8px; display: none; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">♟ Chess Trainer</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showAuth('login')">Login</button>
+    <button class="nav-tab" onclick="showAuth('register')">Register</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>Analyze Your Chess.<br><span>Improve Faster.</span></h1>
+  <p>Upload your games and get Stockfish-powered move analysis, accuracy scores, and personalized feedback.</p>
+  <div class="hero-btns">
+    <button class="btn-primary" onclick="showAuth('register')">Get Started Free</button>
+    <button class="btn-outline" onclick="showAuth('login')">Login</button>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div class="features">
+  <div class="feature-card">
+    <div class="feature-icon">🔍</div>
+    <h3>Move Analysis</h3>
+    <p>Every move classified as Brilliant, Best, Good, Inaccuracy, Mistake or Blunder.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">📊</div>
+    <h3>Accuracy Score</h3>
+    <p>See your accuracy percentage for every game you play.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">♟</div>
+    <h3>Board Replay</h3>
+    <p>Replay every move on an interactive board with evaluation bar.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">📈</div>
+    <h3>Track Progress</h3>
+    <p>See your improvement over time with accuracy trend charts.</p>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="auth-section" id="login-modal">
+  <div class="auth-box">
+    <button class="close-btn" onclick="closeAuth()">✕</button>
+    <h2>Welcome Back</h2>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="login-username" placeholder="Enter username">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="Enter password">
+    </div>
+    <div class="error-msg" id="login-error"></div>
+    <button class="auth-btn" onclick="login()">Login</button>
+    <div class="auth-switch">Don't have an account? <span onclick="showAuth('register')">Register</span></div>
+  </div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div class="auth-section" id="register-modal">
+  <div class="auth-box">
+    <button class="close-btn" onclick="closeAuth()">✕</button>
+    <h2>Create Account</h2>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="reg-username" placeholder="Choose a username">
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="reg-email" placeholder="Enter your email">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="reg-password" placeholder="Choose a password">
+    </div>
+    <div class="error-msg" id="reg-error"></div>
+    <div class="success-msg" id="reg-success"></div>
+    <button class="auth-btn" onclick="register()">Create Account</button>
+    <div class="auth-switch">Already have an account? <span onclick="showAuth('login')">Login</span></div>
+  </div>
+</div>
+
+<script>
+  const API = "http://127.0.0.1:8000"
+
+  function showAuth(type) {
+    closeAuth()
+    document.getElementById(type + '-modal').classList.add('show')
+  }
+
+  function closeAuth() {
+    document.querySelectorAll('.auth-section').forEach(m => m.classList.remove('show'))
+  }
+
+  async function login() {
+    const username = document.getElementById('login-username').value.trim()
+    const password = document.getElementById('login-password').value.trim()
+    const errEl = document.getElementById('login-error')
+    errEl.style.display = 'none'
+
+    if (!username || !password) {
+      errEl.textContent = 'Please fill in all fields'
+      errEl.style.display = 'block'
+      return
+    }
+
+    try {
+      const res = await fetch(`${API}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        errEl.textContent = data.detail || 'Login failed'
+        errEl.style.display = 'block'
+        return
+      }
+      localStorage.setItem('token', data.access_token)
+      localStorage.setItem('username', username)
+      window.location.href = 'dashboard.html'
+    } catch (e) {
+      errEl.textContent = 'Could not connect to server'
+      errEl.style.display = 'block'
+    }
+  }
+
+  async function register() {
+    const username = document.getElementById('reg-username').value.trim()
+    const email = document.getElementById('reg-email').value.trim()
+    const password = document.getElementById('reg-password').value.trim()
+    const errEl = document.getElementById('reg-error')
+    const sucEl = document.getElementById('reg-success')
+    errEl.style.display = 'none'
+    sucEl.style.display = 'none'
+
+    if (!username || !email || !password) {
+      errEl.textContent = 'Please fill in all fields'
+      errEl.style.display = 'block'
+      return
+    }
+
+    try {
+      const res = await fetch(`${API}/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, email, password })
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        errEl.textContent = data.detail || 'Registration failed'
+        errEl.style.display = 'block'
+        return
+      }
+      sucEl.textContent = 'Account created! Please login.'
+      sucEl.style.display = 'block'
+      setTimeout(() => showAuth('login'), 1500)
+    } catch (e) {
+      errEl.textContent = 'Could not connect to server'
+      errEl.style.display = 'block'
+    }
+  }
+
+  // If already logged in go straight to dashboard
+  if (localStorage.getItem('token')) {
+    window.location.href = '/frontend/dashboard.html'
+  }
+</script>
+</body>
+</html>

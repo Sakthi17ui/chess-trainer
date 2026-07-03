@@ -1,0 +1,15 @@
+fastapienv/
+__pycache__/
+chess_trainer.db
+stockfish.exe
+stockfish/
+front_end_sounds/
+*.pyc
+.env
+password.env
+*.db
+book2.py
+book3.py
+books.py
+board.html
+data.gitignore
